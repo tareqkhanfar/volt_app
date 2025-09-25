@@ -254,6 +254,7 @@ override_doctype_class = {
 }
 
 doctype_js = {
+    
     "Program": "public/js/program.js" , 
     "Program Enrollment": "public/js/program_enrollment.js",
     "Student Applicant": "public/js/student_applicant.js"
