@@ -254,7 +254,7 @@ override_doctype_class = {
 }
 
 doctype_js = {
-    
+
     "Program": "public/js/program.js" , 
     "Program Enrollment": "public/js/program_enrollment.js",
     "Student Applicant": "public/js/student_applicant.js"
@@ -263,5 +263,6 @@ doctype_js = {
 # هذا يخبر Frappe أن هذه الحقول جزء من fixtures للتطبيق
 fixtures = [
     {"dt": "Custom Field", "filters": [["module", "=", "Volt App"]]},
-    {"dt": "Property Setter", "filters": [["module", "=", "Volt App"]]}
+    {"dt": "Property Setter", "filters": [["module", "=", "Volt App"]]},
+        {"dt": "Report", "filters": [["module", "=", "Volt App"]]}
 ]

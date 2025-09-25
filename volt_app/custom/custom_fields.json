@@ -1,6 +1,13 @@
 {
   "Program": [
-
+    {
+      "fieldname": "program_title_name",
+      "label": "Program Title Name",
+      "fieldtype": "Data",
+      "insert_before": "program_name",
+      "reqd": 0 , 
+      "module": "Volt App"
+    },
     {
       "fieldname": "program_type",
       "fieldtype": "Link",
