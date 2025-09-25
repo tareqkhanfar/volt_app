@@ -1,0 +1,183 @@
+{
+  "Program": [
+
+    {
+      "fieldname": "program_type",
+      "fieldtype": "Link",
+      "in_list_view": 1,
+      "label": "Program Type",
+      "options": "Program Type",
+      "reqd": 1,
+      "insert_after": "department",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "batch_number",
+      "fieldtype": "Data",
+      "label": "Batch Number",
+      "description": "Example: First batch, Batch 2025/1",
+      "insert_after": "program_type",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "column_break_1",
+      "fieldtype": "Column Break",
+      "insert_after": "batch_number",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "start_date",
+      "fieldtype": "Date",
+      "in_list_view": 1,
+      "label": "Start Date",
+      "reqd": 1,
+      "insert_after": "column_break_1",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "end_date",
+      "fieldtype": "Date",
+      "label": "End Date",
+      "reqd": 1,
+      "insert_after": "start_date",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "duration_days",
+      "fieldtype": "Int",
+      "label": "Duration (Days)",
+      "read_only": 1,
+      "insert_after": "end_date",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "program_status",
+      "fieldtype": "Select",
+      "in_list_view": 1,
+      "label": "Program Status",
+      "options": "Not Started\nOngoing\nCompleted\nCancelled\nPostponed",
+      "read_only": 1,
+      "default": "Not Started",
+      "insert_after": "duration_days",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "schedule_section",
+      "fieldtype": "Section Break",
+      "label": "Schedule",
+      "insert_after": "program_status",
+            "module": "Volt App"
+    },
+    {
+      "default": "0",
+      "fieldname": "sunday",
+      "fieldtype": "Check",
+      "label": "Sunday",
+      "insert_after": "schedule_section",
+            "module": "Volt App"
+    },
+    {
+      "default": "0",
+      "fieldname": "monday",
+      "fieldtype": "Check",
+      "label": "Monday",
+      "insert_after": "sunday",
+            "module": "Volt App"
+    },
+    {
+      "default": "0",
+      "fieldname": "tuesday",
+      "fieldtype": "Check",
+      "label": "Tuesday",
+      "insert_after": "monday",
+            "module": "Volt App"
+    },
+    {
+      "default": "0",
+      "fieldname": "wednesday",
+      "fieldtype": "Check",
+      "label": "Wednesday",
+      "insert_after": "tuesday",
+            "module": "Volt App"
+    },
+    {
+      "default": "0",
+      "fieldname": "thursday",
+      "fieldtype": "Check",
+      "label": "Thursday",
+      "insert_after": "wednesday",
+            "module": "Volt App"
+    },
+    {
+      "default": "0",
+      "fieldname": "friday",
+      "fieldtype": "Check",
+      "label": "Friday",
+      "insert_after": "thursday",
+            "module": "Volt App"
+    },
+    {
+      "default": "0",
+      "fieldname": "saturday",
+      "fieldtype": "Check",
+      "label": "Saturday",
+      "insert_after": "friday",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "column_break_2",
+      "fieldtype": "Column Break",
+      "insert_after": "saturday",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "from_time",
+      "fieldtype": "Time",
+      "label": "From",
+      "reqd": 1,
+      "insert_after": "column_break_2",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "to_time",
+      "fieldtype": "Time",
+      "label": "To",
+      "reqd": 1,
+      "insert_after": "from_time",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "time_period",
+      "fieldtype": "Select",
+      "label": "Period",
+      "options": "Morning\nEvening",
+      "read_only": 1,
+      "insert_after": "to_time",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "total_hours",
+      "fieldtype": "Int",
+      "label": "Total Hours",
+      "default": 0,
+      "insert_after": "time_period",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "location",
+      "fieldtype": "Link",
+      "label": "Location",
+      "options": "Location",
+      "insert_after": "total_hours",
+            "module": "Volt App"
+    },
+    {
+      "fieldname": "room_number",
+      "fieldtype": "Link",
+      "label": "Room Number",
+      "options": "Room",
+      "insert_after": "location",
+            "module": "Volt App"
+    }
+  ]
+}

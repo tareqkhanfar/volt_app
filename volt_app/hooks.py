@@ -242,3 +242,25 @@ app_license = "mit"
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
 
+
+after_migrate = [
+    "volt_app.custom.custom_fields.create_fields"
+]
+
+before_uninstall = "volt_app.uninstall.uninstall.drop_program_custom_columns"
+
+override_doctype_class = {
+    "Program": "volt_app.overrides.program_overrides.CustomProgram"
+}
+
+doctype_js = {
+    "Program": "public/js/program.js" , 
+    "Program Enrollment": "public/js/program_enrollment.js",
+    "Student Applicant": "public/js/student_applicant.js"
+}
+
+# هذا يخبر Frappe أن هذه الحقول جزء من fixtures للتطبيق
+fixtures = [
+    {"dt": "Custom Field", "filters": [["module", "=", "Volt App"]]},
+    {"dt": "Property Setter", "filters": [["module", "=", "Volt App"]]}
+]
