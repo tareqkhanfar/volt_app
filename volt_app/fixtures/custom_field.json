@@ -1,7 +1,4 @@
 [
-
-
-    
  {
   "allow_in_quick_entry": 0,
   "allow_on_submit": 0,
@@ -1119,7 +1116,7 @@
   "length": 0,
   "link_filters": null,
   "mandatory_depends_on": null,
-  "modified": "2025-09-25 13:10:16.264465",
+  "modified": "2025-09-29 00:22:45.685911",
   "module": "Volt App",
   "name": "Program-total_hours",
   "no_copy": 0,
