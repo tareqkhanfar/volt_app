@@ -14,17 +14,7 @@ frappe.query_reports["Enrolled Student Report"] = {
             "fieldname": "program_type",
             "label": __("Program Type"),
             "fieldtype": "Link",
-            "options": "Program",
-            "get_query": function() {
-                return {
-                    "query": "frappe.desk.search.search_link",
-                    "filters": {
-                        "doctype": "Program",
-                        "fields": ["program_type"],
-                        "distinct": 1
-                    }
-                };
-            },
+            "options": "Program Type",
             "width": 100
         },
         {
@@ -67,16 +57,63 @@ frappe.query_reports["Enrolled Student Report"] = {
             }
         }
 
+        // Style Grand Total (blue)
+        if (column.fieldname == "grand_total") {
+            value = `<span style="color: #3498db;">${value}</span>`;
+        }
+
         // Style Paid Amount (green)
         if (column.fieldname == "paid_amount") {
             value = `<span style="color: green;">${value}</span>`;
         }
 
-        // Style Pending Amount (red)
-        if (column.fieldname == "pending_amount") {
+        // Style Outstanding Amount (red)
+        if (column.fieldname == "outstanding_amount") {
             value = `<span style="color: red;">${value}</span>`;
         }
 
         return value;
+    },
+    "onload": function(report) {
+        // Clear any existing custom messages to prevent duplicates
+        report.page.wrapper.find('.custom-report-message').remove();
+
+        // Function to display the summary at the end
+        function displaySummary(message) {
+            if (!message) {
+                // Fallback: Basic count
+                const totalEnrollments = report.data && report.data.length ? report.data.length : 0;
+                message = __("Total Program Enrollments: {0}").format(totalEnrollments);
+            }
+            // Replace newlines with <br> for HTML display
+            const formattedMessage = message.replace(/\n/g, '<br>');
+            const $message = $(`
+                <div class="custom-report-message" style="
+                    font-size: 20px;
+                    font-weight: bold;
+                    background-color: #f5f5f5;
+                    padding: 15px;
+                    margin: 15px 0;
+                    border-radius: 5px;
+                    text-align: center;
+                    color: #333;
+                    border: 1px solid #ddd;
+                ">
+                    ${formattedMessage}
+                </div>
+            `);
+            // Append after the result table
+            report.page.wrapper.find('.result').after($message);
+        }
+
+        // Render after data load
+        report.data_view && report.data_view.on('render', function() {
+            displaySummary(report.message);
+        });
+
+        // Fallback if data already loaded
+        if (report.data && report.data.length) {
+            displaySummary(report.message);
+        }
     }
 };

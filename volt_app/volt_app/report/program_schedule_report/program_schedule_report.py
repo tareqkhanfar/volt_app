@@ -13,7 +13,7 @@ def execute(filters=None):
     columns = [
         {"label": _("Program Name"), "fieldname": "program_link", "fieldtype": "Link", "options": "Program", "width": 150},
         {"label": _("Batch Number"), "fieldname": "batch_number", "fieldtype": "Data", "width": 100},
-        {"label": _("Program Type"), "fieldname": "program_type", "fieldtype": "Data", "width": 120},
+        {"label": _("Program Type"), "fieldname": "program_type", "fieldtype": "Link", "options": "Program Type", "width": 120},
         {"label": _("Days Selected"), "fieldname": "days_selected", "fieldtype": "Data", "width": 150},
         {"label": _("Time Period"), "fieldname": "time_period", "fieldtype": "Data", "width": 100},
         {"label": _("Total Students"), "fieldname": "total_students", "fieldtype": "Int", "width": 100},

@@ -64,7 +64,8 @@ frappe.query_reports["Program Statistics"] = {
         {
             "fieldname": "days_selected",
             "label": __("Days Selected"),
-            "fieldtype": "Data",
+            "fieldtype": "MultiSelect",
+            "options": "Sun\nMon\nTue\nWed\nThu\nFri\nSat",
             "width": 100
         },
         {
@@ -101,8 +102,8 @@ frappe.query_reports["Program Statistics"] = {
             value = `<span style="color: green;">${value}</span>`;
         }
 
-        // Style Total Pending (red)
-        if (column.fieldname == "total_pending") {
+        // Style Total Outstanding Amount (red)
+        if (column.fieldname == "total_outstanding_amount") {
             value = `<span style="color: red;">${value}</span>`;
         }
 

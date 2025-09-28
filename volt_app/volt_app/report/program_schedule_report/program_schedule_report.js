@@ -13,7 +13,8 @@ frappe.query_reports["Program Schedule Report"] = {
         {
             "fieldname": "program_type",
             "label": __("Program Type"),
-            "fieldtype": "Data",
+            "fieldtype": "Link",
+            "options": "Program Type",
             "width": 100
         },
         {

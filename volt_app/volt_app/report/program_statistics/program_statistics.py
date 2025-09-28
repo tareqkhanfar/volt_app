@@ -25,9 +25,9 @@ def execute(filters=None):
         {"label": _("Start Date"), "fieldname": "start_date", "fieldtype": "Date", "width": 100},
         {"label": _("End Date"), "fieldname": "end_date", "fieldtype": "Date", "width": 100},
         {"label": _("Total Students"), "fieldname": "total_students", "fieldtype": "Int", "width": 100},
-        {"label": _("Expected Revenue"), "fieldname": "expected_revenue", "fieldtype": "Currency", "width": 120},
+        {"label": _("Grand Total"), "fieldname": "grand_total", "fieldtype": "Currency", "width": 120},
         {"label": _("Total Collected"), "fieldname": "total_collected", "fieldtype": "Currency", "width": 120},
-        {"label": _("Total Pending"), "fieldname": "total_pending", "fieldtype": "Currency", "width": 120},
+        {"label": _("Total Outstanding Amount"), "fieldname": "total_outstanding_amount", "fieldtype": "Currency", "width": 120},
         {"label": _("Collection Rate (%)"), "fieldname": "collection_rate", "fieldtype": "Percent", "width": 120},
         {"label": _("Program Status"), "fieldname": "program_status", "fieldtype": "Data", "width": 120},
     ]
@@ -70,7 +70,7 @@ def execute(filters=None):
         conditions += " AND p.room_number = %s"
         values.append(filters["room_number"])
     if filters.get("days_selected"):
-        days = filters["days_selected"].split()
+        days = [d.strip() for d in filters["days_selected"].split(",") if d.strip()]
         day_conditions = []
         day_map = {
             'Sun': 'sunday', 'Mon': 'monday', 'Tue': 'tuesday', 'Wed': 'wednesday',
@@ -119,27 +119,26 @@ def execute(filters=None):
             try:
                 from_time = get_time(row['from'])
                 to_time = get_time(row['to'])
-                if from_time and to_time:  # Ensure both are not None
+                if from_time and to_time:
                     total_hours = flt(time_diff_in_hours(to_time, from_time), precision)
             except (ValueError, TypeError):
                 total_hours = 0
         row['total_hours'] = total_hours
 
-        # Financial calculations
+        # Financial calculations based on Fees invoices (docstatus=1)
         financial = frappe.db.sql("""
             SELECT
-                SUM(fs.total_amount) AS expected_revenue,
+                SUM(f.grand_total) AS grand_total,
                 SUM(f.grand_total - f.outstanding_amount) AS total_collected,
-                SUM(fs.total_amount - (f.grand_total - f.outstanding_amount)) AS total_pending
+                SUM(f.outstanding_amount) AS total_outstanding_amount
             FROM `tabProgram Enrollment` pe
-            LEFT JOIN `tabFees` f ON f.student = pe.student AND f.program = pe.program
-            LEFT JOIN `tabFee Structure` fs ON fs.name = f.fee_structure
+            LEFT JOIN `tabFees` f ON f.student = pe.student AND f.program = pe.program AND f.docstatus=1
             WHERE pe.program=%s AND pe.docstatus=1
         """, row.program_name, as_dict=1)[0]
 
-        row['expected_revenue'] = flt(financial.expected_revenue or 0, precision)
+        row['grand_total'] = flt(financial.grand_total or 0, precision)
         row['total_collected'] = flt(financial.total_collected or 0, precision)
-        row['total_pending'] = flt(financial.total_pending or 0, precision)
-        row['collection_rate'] = flt((row['total_collected'] / row['expected_revenue'] * 100) if row['expected_revenue'] else 0, precision)
+        row['total_outstanding_amount'] = flt(financial.total_outstanding_amount or 0, precision)
+        row['collection_rate'] = flt((row['total_collected'] / row['grand_total'] * 100) if row['grand_total'] else 0, precision)
 
     return columns, data
