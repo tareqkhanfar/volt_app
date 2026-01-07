@@ -99,40 +99,84 @@ class CustomProgram(Program):
 # Scheduled Functions
 @frappe.whitelist()
 def update_all_program_status():
-    """تحديث حالة جميع البرامج - Scheduled Daily"""
-    programs = frappe.get_all("Program", 
-        filters={
-            "program_status": ["not in", ["Cancelled", "Postponed"]]
-        },
-        fields=["name", "start_date", "end_date"]
-    )
-    
-    today = getdate(nowdate())
-    updated = 0
-    
-    for program in programs:
-        if not program.start_date or not program.end_date:
-            continue
-        
-        start = getdate(program.start_date)
-        end = getdate(program.end_date)
-        
-        new_status = None
-        if today < start:
-            new_status = "Not Started"
-        elif start <= today <= end:
-            new_status = "Ongoing"
-        else:
-            new_status = "Completed"
-        
-        current_status = frappe.db.get_value("Program", program.name, "program_status")
-        
-        if new_status and new_status != current_status:
-            frappe.db.set_value("Program", program.name, "program_status", new_status)
-            updated += 1
-    
-    frappe.db.commit()
-    return f"Updated {updated} programs"
+    """
+    تحديث حالة جميع البرامج تلقائياً - يعمل كل 10 دقائق
+    Update all program statuses automatically - Runs every 10 minutes
+    """
+    try:
+        programs = frappe.get_all("Program",
+            filters={
+                "program_status": ["not in", ["Cancelled", "Postponed"]]
+            },
+            fields=["name", "program_name", "start_date", "end_date", "program_status"]
+        )
+
+        today = getdate(nowdate())
+        updated = 0
+        status_changes = []
+
+        for program in programs:
+            if not program.start_date or not program.end_date:
+                continue
+
+            try:
+                start = getdate(program.start_date)
+                end = getdate(program.end_date)
+
+                # Calculate new status based on dates
+                new_status = None
+                if today < start:
+                    new_status = "Not Started"
+                elif start <= today <= end:
+                    new_status = "Ongoing"
+                else:  # today > end
+                    new_status = "Completed"
+
+                # Only update if status has changed
+                if new_status and new_status != program.program_status:
+                    frappe.db.set_value("Program", program.name, "program_status", new_status, update_modified=False)
+                    updated += 1
+                    status_changes.append({
+                        "program": program.name,
+                        "program_name": program.program_name,
+                        "old_status": program.program_status,
+                        "new_status": new_status
+                    })
+
+            except Exception as e:
+                frappe.log_error(
+                    f"Error updating status for program {program.name}: {str(e)}",
+                    "Program Status Update Error"
+                )
+                continue
+
+        # Commit all changes at once
+        if updated > 0:
+            frappe.db.commit()
+
+            # Log the changes
+            log_message = f"Program Status Auto-Update: Updated {updated} program(s)\n\n"
+            for change in status_changes:
+                log_message += f"• {change['program_name']} ({change['program']}): {change['old_status']} → {change['new_status']}\n"
+
+            frappe.logger().info(log_message)
+
+        return {
+            "success": True,
+            "updated": updated,
+            "total_programs": len(programs),
+            "changes": status_changes
+        }
+
+    except Exception as e:
+        frappe.log_error(
+            f"Failed to update program statuses: {str(e)}\n{frappe.get_traceback()}",
+            "Program Status Update Critical Error"
+        )
+        return {
+            "success": False,
+            "error": str(e)
+        }
 
 @frappe.whitelist()
 def get_program_statistics(program_name):

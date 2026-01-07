@@ -148,23 +148,13 @@ app_license = "mit"
 # Scheduled Tasks
 # ---------------
 
-# scheduler_events = {
-# 	"all": [
-# 		"volt_app.tasks.all"
-# 	],
-# 	"daily": [
-# 		"volt_app.tasks.daily"
-# 	],
-# 	"hourly": [
-# 		"volt_app.tasks.hourly"
-# 	],
-# 	"weekly": [
-# 		"volt_app.tasks.weekly"
-# 	],
-# 	"monthly": [
-# 		"volt_app.tasks.monthly"
-# 	],
-# }
+scheduler_events = {
+	"cron": {
+		"*/10 * * * *": [
+			"volt_app.overrides.program_overrides.update_all_program_status"
+		]
+	}
+}
 
 # Testing
 # -------
