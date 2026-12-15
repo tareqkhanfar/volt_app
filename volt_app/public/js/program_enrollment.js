@@ -31,9 +31,6 @@ frappe.ui.form.on('Program Enrollment', {
                     indicator: 'green'
                 });
 
-                // بإمكانك كمان تعمل set_value لبعض الحقول
-                frm.set_value('program_type', program.program_type);
-                frm.set_value('program_status', program.program_status);
             });
         }
     }

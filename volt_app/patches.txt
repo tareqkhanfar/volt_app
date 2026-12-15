@@ -7,3 +7,5 @@
 
 volt_app.patches.add_program_title_name
 volt_app.patches.add_vouch_num_payment
+volt_app.patches.add_report_total_rows
+volt_app.patches.fix_program_time_period

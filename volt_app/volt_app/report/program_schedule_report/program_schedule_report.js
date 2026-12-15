@@ -46,6 +46,9 @@ frappe.query_reports["Program Schedule Report"] = {
     "formatter": function(value, row, column, data, default_formatter) {
         value = default_formatter(value, row, column, data);
 
+        // The total row has no data of its own.
+        if (!data) return value;
+
         // Style Time Period
         if (column.fieldname == "time_period") {
             if (data.time_period == "Morning") {

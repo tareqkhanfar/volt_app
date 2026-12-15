@@ -4,6 +4,8 @@ from frappe import _
 from frappe.utils import getdate, nowdate, date_diff, add_days, flt
 from education.education.doctype.program.program import Program
 
+from volt_app.schedule_utils import get_time_period
+
 
 class CustomProgram(Program):
     """Extended Program with Training Center functionality"""
@@ -59,8 +61,7 @@ class CustomProgram(Program):
     def set_time_period(self):
         """تحديد الفترة صباحي/مسائي"""
         if self.from_time:
-            hour = int(str(self.from_time).split(':')[0])
-            self.time_period = "Morning" if hour < 12 else "Evening"
+            self.time_period = get_time_period(self.from_time)
     
     def validate_schedule_days(self):
         """التحقق من اختيار يوم واحد على الأقل"""
@@ -84,16 +85,7 @@ class CustomProgram(Program):
     
     def get_financial_summary(self):
         """الملخص المالي للبرنامج"""
-        enrollments = frappe.db.sql("""
-            SELECT 
-                COUNT(*) as total_students,
-                SUM(pe.paid_amount) as total_collected,
-                SUM(pe.grand_total - pe.paid_amount) as total_pending
-            FROM `tabProgram Enrollment` pe
-            WHERE pe.program = %s AND pe.docstatus = 1
-        """, self.name, as_dict=1)[0]
-        
-        return enrollments
+        return get_program_statistics(self.name)
 
 
 # Scheduled Functions
@@ -181,58 +173,40 @@ def update_all_program_status():
 @frappe.whitelist()
 def get_program_statistics(program_name):
     """جلب إحصائيات البرنامج"""
-    program = frappe.get_doc("Program", program_name)
-    
-    # عدد الطلاب المسجلين
-    enrolled_students = frappe.db.count("Program Enrollment", {
-        "program": program_name,
-        "docstatus": 1
-    })
-    
-    # المعلومات المالية
-    financial_data = frappe.db.sql("""
-        SELECT 
-            COUNT(DISTINCT pe.student) as total_students,
-            SUM(CASE 
-                WHEN fs.total_amount IS NOT NULL 
-                THEN fs.total_amount 
-                ELSE 0 
-            END) as expected_revenue,
-            SUM(CASE 
-                WHEN f.paid_amount IS NOT NULL 
-                THEN f.paid_amount 
-                ELSE 0 
-            END) as total_collected,
-            SUM(CASE 
-                WHEN (fs.total_amount - f.paid_amount) > 0 
-                THEN (fs.total_amount - f.paid_amount) 
-                ELSE 0 
-            END) as total_pending
-        FROM `tabProgram Enrollment` pe
-        LEFT JOIN `tabFees` f 
-            ON f.student = pe.student AND f.program = pe.program
-        LEFT JOIN `tabFee Structure` fs 
-            ON fs.name = f.fee_structure
-        WHERE pe.program = %s AND pe.docstatus = 1
-    """, program_name, as_dict=1)[0]
-    
-    # نسبة التحصيل
-    collection_rate = 0
-    if financial_data.expected_revenue:
-        collection_rate = (financial_data.total_collected / financial_data.expected_revenue) * 100
-    
+    frappe.has_permission("Program", "read", doc=program_name, throw=True)
+    frappe.has_permission("Fees", "read", throw=True)
+
+    fees = frappe.db.sql("""
+        SELECT
+            SUM(grand_total) AS total,
+            SUM(outstanding_amount) AS outstanding,
+            MAX(currency) AS currency
+        FROM `tabFees`
+        WHERE program = %s AND docstatus = 1
+    """, program_name, as_dict=True)[0]
+
+    expected = flt(fees.total)
+    pending = flt(fees.outstanding)
+    collected = expected - pending
+
     return {
-        "enrolled_students": enrolled_students,
-        "expected_revenue": financial_data.expected_revenue or 0,
-        "total_collected": financial_data.total_collected or 0,
-        "total_pending": financial_data.total_pending or 0,
-        "collection_rate": collection_rate
+        "program": program_name,
+        "enrolled_students": frappe.db.count("Program Enrollment", {
+            "program": program_name,
+            "docstatus": 1
+        }),
+        "expected_revenue": expected,
+        "total_collected": collected,
+        "total_pending": pending,
+        "collection_rate": flt(collected / expected * 100, 2) if expected else 0,
+        "currency": fees.currency or frappe.db.get_default("currency")
     }
 
 
 @frappe.whitelist()
 def get_programs_by_type(program_type):
     """جلب البرامج حسب النوع مع الفلترة"""
+    frappe.has_permission("Program", "read", throw=True)
     return frappe.db.sql("""
         SELECT 
             p.name,

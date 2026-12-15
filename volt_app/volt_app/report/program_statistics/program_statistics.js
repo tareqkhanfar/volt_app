@@ -83,8 +83,37 @@ frappe.query_reports["Program Statistics"] = {
             "width": 100
         }
     ],
+    "get_datatable_options": function(options) {
+        const column_total = options.hooks && options.hooks.columnTotal;
+        return Object.assign(options, {
+            hooks: Object.assign({}, options.hooks, {
+                // Called with the datatable as `this`, for the rows currently visible.
+                columnTotal: function(values, cell) {
+                    const fieldname = cell.column.fieldname;
+                    if (["session_hours", "from", "to"].includes(fieldname)) return "";
+                    if (fieldname === "collection_rate") {
+                        // The rate of the totals, not the average of the rates.
+                        const sum = (name) => {
+                            const col = this.datamanager.getColumns().find(c => c.fieldname === name);
+                            return this.bodyRenderer.visibleRows.reduce(
+                                (total, r) => total + flt(r[col.colIndex].content), 0);
+                        };
+                        const grand_total = sum("grand_total");
+                        return grand_total ? flt(sum("total_collected") / grand_total * 100, 2) : 0;
+                    }
+                    return column_total ? column_total.call(this, values, cell) : null;
+                }
+            })
+        });
+    },
     "formatter": function(value, row, column, data, default_formatter) {
+        if (column.fieldname == "collection_rate" && value !== "" && value != null) {
+            value = format_number(flt(value), null, 2) + "%";
+        }
         value = default_formatter(value, row, column, data);
+
+        // The total row has no data of its own.
+        if (!data) return value;
 
         // Style Program Status
         if (column.fieldname == "program_status") {
@@ -133,9 +162,9 @@ frappe.query_reports["Program Statistics"] = {
             value = `<span style="font-weight: bold;">${value}</span>`;
         }
 
-        // Style Total Hours (blue if >0, red if 0)
-        if (column.fieldname == "total_hours") {
-            let hours = parseFloat(data.total_hours);
+        // Style hours (blue if >0, red if 0)
+        if (column.fieldname == "total_hours" || column.fieldname == "session_hours") {
+            let hours = flt(data[column.fieldname]);
             if (hours > 0) {
                 value = `<span style="color: #3498db;">${value}</span>`;
             } else {

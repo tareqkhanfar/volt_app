@@ -3,7 +3,9 @@
 # For license information, please see license.txt
 import frappe
 from frappe import _
-from frappe.utils import flt, get_time, time_diff_in_hours
+from frappe.utils import flt
+
+from volt_app.schedule_utils import format_time, get_session_hours
 
 def execute(filters=None):
     """
@@ -16,10 +18,12 @@ def execute(filters=None):
         {"label": _("Batch Number"), "fieldname": "batch_number", "fieldtype": "Data", "width": 100},
         {"label": _("Program Type"), "fieldname": "program_type", "fieldtype": "Link", "options": "Program Type", "width": 150},
         {"label": _("Days Selected"), "fieldname": "days_selected", "fieldtype": "Data", "width": 150},
-        {"label": _("From"), "fieldname": "from", "fieldtype": "Time", "width": 100},
-        {"label": _("To"), "fieldname": "to", "fieldtype": "Time", "width": 100},
+        {"label": _("From"), "fieldname": "from", "fieldtype": "Data", "width": 100},
+        {"label": _("To"), "fieldname": "to", "fieldtype": "Data", "width": 100},
         {"label": _("Time Period"), "fieldname": "time_period", "fieldtype": "Data", "width": 100},
-        {"label": _("Total Hours"), "fieldname": "total_hours", "fieldtype": "Float", "width": 100},
+        # Data, not Float/Percent: adding up session lengths or averaging rates would be wrong.
+        {"label": _("Session Hours"), "fieldname": "session_hours", "fieldtype": "Data", "align": "right", "width": 110},
+        {"label": _("Total Hours"), "fieldname": "total_hours", "fieldtype": "Int", "width": 100},
         {"label": _("Location"), "fieldname": "location", "fieldtype": "Link", "options": "Location", "width": 120},
         {"label": _("Room Number"), "fieldname": "room_number", "fieldtype": "Link", "options": "Room", "width": 120},
         {"label": _("Start Date"), "fieldname": "start_date", "fieldtype": "Date", "width": 100},
@@ -28,7 +32,7 @@ def execute(filters=None):
         {"label": _("Grand Total"), "fieldname": "grand_total", "fieldtype": "Currency", "width": 120},
         {"label": _("Total Collected"), "fieldname": "total_collected", "fieldtype": "Currency", "width": 120},
         {"label": _("Total Outstanding Amount"), "fieldname": "total_outstanding_amount", "fieldtype": "Currency", "width": 120},
-        {"label": _("Collection Rate (%)"), "fieldname": "collection_rate", "fieldtype": "Percent", "width": 120},
+        {"label": _("Collection Rate (%)"), "fieldname": "collection_rate", "fieldtype": "Data", "align": "right", "width": 140},
         {"label": _("Program Status"), "fieldname": "program_status", "fieldtype": "Data", "width": 120},
     ]
 
@@ -96,11 +100,12 @@ def execute(filters=None):
                 IF(p.friday=1,'Fri ',''),
                 IF(p.saturday=1,'Sat ','')
             ), '') as days_selected,
-            COALESCE(p.from_time, '') as 'from',
-            COALESCE(p.to_time, '') as 'to',
+            p.from_time as 'from',
+            p.to_time as 'to',
             COALESCE(p.time_period, '') as time_period,
             COALESCE(p.location, '') as location,
             COALESCE(p.room_number, '') as room_number,
+            p.total_hours,
             p.start_date,
             p.end_date,
             (SELECT COUNT(*) FROM `tabProgram Enrollment` pe WHERE pe.program = p.name AND pe.docstatus=1) as total_students,
@@ -110,35 +115,29 @@ def execute(filters=None):
         ORDER BY p.start_date DESC
     """, tuple(values), as_dict=True)
 
-    precision = 4
+    fees = get_fees_by_program()
 
     for row in data:
-        # Calculate total_hours
-        total_hours = 0
-        if row['from'] and row['to']:
-            try:
-                from_time = get_time(row['from'])
-                to_time = get_time(row['to'])
-                if from_time and to_time:
-                    total_hours = flt(time_diff_in_hours(to_time, from_time), precision)
-            except (ValueError, TypeError):
-                total_hours = 0
-        row['total_hours'] = total_hours
+        row['session_hours'] = get_session_hours(row['from'], row['to'])
+        row['from'] = format_time(row['from'])
+        row['to'] = format_time(row['to'])
 
-        # Financial calculations based on Fees invoices (docstatus=1)
-        financial = frappe.db.sql("""
-            SELECT
-                SUM(f.grand_total) AS grand_total,
-                SUM(f.grand_total - f.outstanding_amount) AS total_collected,
-                SUM(f.outstanding_amount) AS total_outstanding_amount
-            FROM `tabProgram Enrollment` pe
-            LEFT JOIN `tabFees` f ON f.student = pe.student AND f.program = pe.program AND f.docstatus=1
-            WHERE pe.program=%s AND pe.docstatus=1
-        """, row.program_name, as_dict=1)[0]
-
-        row['grand_total'] = flt(financial.grand_total or 0, precision)
-        row['total_collected'] = flt(financial.total_collected or 0, precision)
-        row['total_outstanding_amount'] = flt(financial.total_outstanding_amount or 0, precision)
-        row['collection_rate'] = flt((row['total_collected'] / row['grand_total'] * 100) if row['grand_total'] else 0, precision)
+        totals = fees.get(row.program_name) or {}
+        row['grand_total'] = flt(totals.get('grand_total'))
+        row['total_outstanding_amount'] = flt(totals.get('outstanding'))
+        row['total_collected'] = row['grand_total'] - row['total_outstanding_amount']
+        row['collection_rate'] = flt(row['total_collected'] / row['grand_total'] * 100, 2) if row['grand_total'] else 0
 
     return columns, data
+
+
+def get_fees_by_program():
+    """Submitted fees per program, read straight from Fees so that a student enrolled
+    twice in the same program is not counted twice."""
+    rows = frappe.db.sql("""
+        SELECT program, SUM(grand_total) AS grand_total, SUM(outstanding_amount) AS outstanding
+        FROM `tabFees`
+        WHERE docstatus = 1
+        GROUP BY program
+    """, as_dict=True)
+    return {row.program: row for row in rows}

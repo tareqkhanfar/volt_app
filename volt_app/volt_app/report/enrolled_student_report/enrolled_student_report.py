@@ -69,7 +69,7 @@ def execute(filters=None):
         FROM `tabProgram Enrollment` pe
         JOIN `tabStudent` s ON s.name = pe.student
         JOIN `tabProgram` p ON p.name = pe.program
-        LEFT JOIN `tabFees` f ON f.student = pe.student AND f.program = pe.program AND f.docstatus=1
+        LEFT JOIN `tabFees` f ON f.program_enrollment = pe.name AND f.docstatus = 1
         WHERE pe.docstatus = 1
         {'AND ' + where_clause if where_clause else ''}
         GROUP BY pe.name

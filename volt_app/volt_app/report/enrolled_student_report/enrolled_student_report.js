@@ -46,6 +46,9 @@ frappe.query_reports["Enrolled Student Report"] = {
     "formatter": function(value, row, column, data, default_formatter) {
         value = default_formatter(value, row, column, data);
 
+        // The total row has no data of its own.
+        if (!data) return value;
+
         // Style Program Status with font changes and colors
         if (column.fieldname == "program_status") {
             if (data.program_status == "Not Started") {

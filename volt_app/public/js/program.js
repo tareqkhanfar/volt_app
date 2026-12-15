@@ -97,7 +97,8 @@ function set_time_period(frm) {
     if (frm.doc.from_time) {
         let time = frm.doc.from_time.split(':');
         let hour = parseInt(time[0]);
-        frm.set_value('time_period', hour < 12 ? 'Morning' : 'Evening');
+        // الوقت بيتعبّى بنظام 12 ساعة: 01:00 يعني الواحدة ظهراً
+        frm.set_value('time_period', hour >= 12 || (hour >= 1 && hour <= 6) ? 'Evening' : 'Morning');
     }
 }
 function validate_schedule_days(frm) {
@@ -151,6 +152,30 @@ function add_custom_buttons(frm) {
     }, __('Reports'));
 }
 
+
+
+// ملخص الطلاب والتحصيل أعلى شاشة البرنامج
+function show_statistics(frm) {
+    if (!frappe.model.can_read('Fees')) return;
+
+    frappe.call({
+        method: 'volt_app.overrides.program_overrides.get_program_statistics',
+        args: { program_name: frm.doc.name },
+        callback: function(r) {
+            if (!r.message || r.message.program !== frm.doc.name) return;
+            const stats = r.message;
+            const money = (v) => format_currency(v, stats.currency);
+            const parts = [
+                __('Enrolled Students') + ': <b>' + stats.enrolled_students + '</b>',
+                __('Grand Total') + ': <b>' + money(stats.expected_revenue) + '</b>',
+                __('Total Collected') + ': <b>' + money(stats.total_collected) + '</b>',
+                __('Outstanding Amount') + ': <b>' + money(stats.total_pending) + '</b>'
+            ];
+            frm.set_intro('');
+            frm.set_intro(parts.join(' &nbsp;|&nbsp; '), stats.total_pending > 0 ? 'orange' : 'green');
+        }
+    });
+}
 
 
 function generate_student_list(frm) {
