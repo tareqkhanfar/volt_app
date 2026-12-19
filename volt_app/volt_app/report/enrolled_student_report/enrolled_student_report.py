@@ -49,6 +49,9 @@ def execute(filters=None):
     if filters.get("batch_number"):
         sql_conditions.append("p.batch_number LIKE %s")
         params.append(f"%{filters.get('batch_number')}%")
+    if filters.get("student_status") in ("Enabled", "Disabled"):
+        sql_conditions.append("s.enabled = %s")
+        params.append(1 if filters.get("student_status") == "Enabled" else 0)
     
     where_clause = " AND ".join(sql_conditions) if sql_conditions else ""
     

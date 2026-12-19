@@ -41,6 +41,14 @@ frappe.query_reports["Program Schedule Report"] = {
             "label": __("Batch Number"),
             "fieldtype": "Data",
             "width": 100
+        },
+        {
+            // Empty = all students
+            "fieldname": "student_status",
+            "label": __("Student Status"),
+            "fieldtype": "Select",
+            "options": ["", "Enabled", "Disabled"],
+            "width": 100
         }
     ],
     "formatter": function(value, row, column, data, default_formatter) {

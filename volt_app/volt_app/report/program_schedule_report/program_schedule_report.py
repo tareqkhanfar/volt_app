@@ -4,6 +4,8 @@
 import frappe
 from frappe import _
 
+from volt_app.volt_app.report.program_statistics.program_statistics import get_enrollments_by_program
+
 def execute(filters=None):
     """
     Frappe Script Report: Program Schedule Report
@@ -56,11 +58,21 @@ def execute(filters=None):
                 IF(p.friday=1,'Fri ',''),
                 IF(p.saturday=1,'Sat ','')
             ), '') as days_selected,
-            COALESCE(p.time_period, '') as time_period,
-            (SELECT COUNT(*) FROM `tabProgram Enrollment` pe WHERE pe.program = p.name AND pe.docstatus=1) as total_students
+            COALESCE(p.time_period, '') as time_period
         FROM `tabProgram` p
         WHERE p.docstatus = 0 {conditions}
         ORDER BY p.start_date DESC
     """, tuple(values), as_dict=True)
+
+    # Students counted: 1 = enabled, 0 = disabled, None = all
+    enabled = {"Enabled": 1, "Disabled": 0}.get(filters.get("student_status"))
+    enrollments = get_enrollments_by_program(enabled)
+
+    if enabled is not None:
+        # Programs without a student of the chosen status would only be rows of zeros.
+        data = [row for row in data if row.program_link in enrollments]
+
+    for row in data:
+        row["total_students"] = enrollments.get(row.program_link, 0)
 
     return columns, data
