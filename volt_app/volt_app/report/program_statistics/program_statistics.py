@@ -86,6 +86,11 @@ def execute(filters=None):
         if day_conditions:
             conditions += " AND (" + " OR ".join(day_conditions) + ")"
 
+    # Students counted in the figures: 1 = enabled, 0 = disabled, None = all
+    enabled = {"Enabled": 1, "Disabled": 0}.get(filters.get("student_status"))
+    enrollments = get_enrollments_by_program(enabled)
+    fees = get_fees_by_program(enabled)
+
     data = frappe.db.sql(f"""
         SELECT
             p.name as program_name,
@@ -108,16 +113,18 @@ def execute(filters=None):
             p.total_hours,
             p.start_date,
             p.end_date,
-            (SELECT COUNT(*) FROM `tabProgram Enrollment` pe WHERE pe.program = p.name AND pe.docstatus=1) as total_students,
             p.program_status
         FROM `tabProgram` p
         WHERE p.docstatus = 0 {conditions}
         ORDER BY p.start_date DESC
     """, tuple(values), as_dict=True)
 
-    fees = get_fees_by_program()
+    if enabled is not None:
+        # Programs without a student of the chosen status would only be rows of zeros.
+        data = [row for row in data if row.program_name in enrollments or row.program_name in fees]
 
     for row in data:
+        row['total_students'] = enrollments.get(row.program_name, 0)
         row['session_hours'] = get_session_hours(row['from'], row['to'])
         row['from'] = format_time(row['from'])
         row['to'] = format_time(row['to'])
@@ -131,13 +138,25 @@ def execute(filters=None):
     return columns, data
 
 
-def get_fees_by_program():
+def get_enrollments_by_program(enabled=None):
+    """Submitted enrollments per program, optionally only of enabled or disabled students."""
+    return dict(frappe.db.sql("""
+        SELECT pe.program, COUNT(*)
+        FROM `tabProgram Enrollment` pe
+        LEFT JOIN `tabStudent` s ON s.name = pe.student
+        WHERE pe.docstatus = 1 AND (%(enabled)s IS NULL OR s.enabled = %(enabled)s)
+        GROUP BY pe.program
+    """, {"enabled": enabled}))
+
+
+def get_fees_by_program(enabled=None):
     """Submitted fees per program, read straight from Fees so that a student enrolled
     twice in the same program is not counted twice."""
     rows = frappe.db.sql("""
-        SELECT program, SUM(grand_total) AS grand_total, SUM(outstanding_amount) AS outstanding
-        FROM `tabFees`
-        WHERE docstatus = 1
-        GROUP BY program
-    """, as_dict=True)
+        SELECT f.program, SUM(f.grand_total) AS grand_total, SUM(f.outstanding_amount) AS outstanding
+        FROM `tabFees` f
+        LEFT JOIN `tabStudent` s ON s.name = f.student
+        WHERE f.docstatus = 1 AND (%(enabled)s IS NULL OR s.enabled = %(enabled)s)
+        GROUP BY f.program
+    """, {"enabled": enabled}, as_dict=True)
     return {row.program: row for row in rows}

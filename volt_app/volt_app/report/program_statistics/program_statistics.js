@@ -81,6 +81,14 @@ frappe.query_reports["Program Statistics"] = {
             "fieldtype": "Link",
             "options": "Room",
             "width": 100
+        },
+        {
+            // Empty = all students
+            "fieldname": "student_status",
+            "label": __("Student Status"),
+            "fieldtype": "Select",
+            "options": ["", "Enabled", "Disabled"],
+            "width": 100
         }
     ],
     "get_datatable_options": function(options) {
