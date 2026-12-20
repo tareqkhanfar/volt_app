@@ -240,7 +240,8 @@ after_migrate = [
 before_uninstall = "volt_app.uninstall.uninstall.drop_program_custom_columns"
 
 override_doctype_class = {
-    "Program": "volt_app.overrides.program_overrides.CustomProgram"
+    "Program": "volt_app.overrides.program_overrides.CustomProgram",
+    "Report": "volt_app.overrides.report_overrides.CustomReport"
 }
 
 doctype_js = {

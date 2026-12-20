@@ -29,7 +29,9 @@ def execute(filters=None):
         {"label": _("Start Date"), "fieldname": "start_date", "fieldtype": "Date", "width": 100},
         {"label": _("End Date"), "fieldname": "end_date", "fieldtype": "Date", "width": 100},
         {"label": _("Total Students"), "fieldname": "total_students", "fieldtype": "Int", "width": 100},
+        {"label": _("Total Fee Structure Amount"), "fieldname": "total_fee_structure", "fieldtype": "Currency", "width": 190},
         {"label": _("Grand Total"), "fieldname": "grand_total", "fieldtype": "Currency", "width": 120},
+        {"label": _("Difference (Fee Structure - Grand Total)"), "fieldname": "fee_difference", "fieldtype": "Currency", "width": 270},
         {"label": _("Total Collected"), "fieldname": "total_collected", "fieldtype": "Currency", "width": 120},
         {"label": _("Total Outstanding Amount"), "fieldname": "total_outstanding_amount", "fieldtype": "Currency", "width": 120},
         {"label": _("Collection Rate (%)"), "fieldname": "collection_rate", "fieldtype": "Data", "align": "right", "width": 140},
@@ -90,6 +92,7 @@ def execute(filters=None):
     enabled = {"Enabled": 1, "Disabled": 0}.get(filters.get("student_status"))
     enrollments = get_enrollments_by_program(enabled)
     fees = get_fees_by_program(enabled)
+    fee_structures = get_fee_structure_amounts()
 
     data = frappe.db.sql(f"""
         SELECT
@@ -132,6 +135,9 @@ def execute(filters=None):
         totals = fees.get(row.program_name) or {}
         row['grand_total'] = flt(totals.get('grand_total'))
         row['total_outstanding_amount'] = flt(totals.get('outstanding'))
+        # What the students would owe at the listed price, and how far the fees are from it.
+        row['total_fee_structure'] = flt(fee_structures.get(row.program_name)) * row['total_students']
+        row['fee_difference'] = row['total_fee_structure'] - row['grand_total']
         row['total_collected'] = row['grand_total'] - row['total_outstanding_amount']
         row['collection_rate'] = flt(row['total_collected'] / row['grand_total'] * 100, 2) if row['grand_total'] else 0
 
@@ -160,3 +166,14 @@ def get_fees_by_program(enabled=None):
         GROUP BY f.program
     """, {"enabled": enabled}, as_dict=True)
     return {row.program: row for row in rows}
+
+
+def get_fee_structure_amounts():
+    """Price of one student per program: the newest submitted fee structure."""
+    return dict(frappe.get_all(
+        "Fee Structure",
+        filters={"docstatus": 1, "program": ("is", "set")},
+        fields=["program", "total_amount"],
+        order_by="creation asc",
+        as_list=True
+    ))
